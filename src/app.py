@@ -24,57 +24,81 @@ activities = {
     "Chess Club": {
         "description": "Learn strategies and compete in chess tournaments",
         "schedule": "Fridays, 3:30 PM - 5:00 PM",
+        "category": "intellectual",
+        "days": ["Friday"],
         "max_participants": 12,
         "participants": ["michael@mergington.edu", "daniel@mergington.edu"]
     },
     "Programming Class": {
         "description": "Learn programming fundamentals and build software projects",
         "schedule": "Tuesdays and Thursdays, 3:30 PM - 4:30 PM",
+        "category": "intellectual",
+        "days": ["Tuesday", "Thursday"],
         "max_participants": 20,
         "participants": ["emma@mergington.edu", "sophia@mergington.edu"]
     },
     "Gym Class": {
         "description": "Physical education and sports activities",
         "schedule": "Mondays, Wednesdays, Fridays, 2:00 PM - 3:00 PM",
+        "category": "sports",
+        "days": ["Monday", "Wednesday", "Friday"],
         "max_participants": 30,
         "participants": ["john@mergington.edu", "olivia@mergington.edu"]
     },
     "Soccer Team": {
         "description": "Join the school soccer team and compete in matches",
         "schedule": "Tuesdays and Thursdays, 4:00 PM - 5:30 PM",
+        "category": "sports",
+        "days": ["Tuesday", "Thursday"],
         "max_participants": 22,
         "participants": ["liam@mergington.edu", "noah@mergington.edu"]
     },
     "Basketball Team": {
         "description": "Practice and play basketball with the school team",
         "schedule": "Wednesdays and Fridays, 3:30 PM - 5:00 PM",
+        "category": "sports",
+        "days": ["Wednesday", "Friday"],
         "max_participants": 15,
         "participants": ["ava@mergington.edu", "mia@mergington.edu"]
     },
     "Art Club": {
         "description": "Explore your creativity through painting and drawing",
         "schedule": "Thursdays, 3:30 PM - 5:00 PM",
+        "category": "arts",
+        "days": ["Thursday"],
         "max_participants": 15,
         "participants": ["amelia@mergington.edu", "harper@mergington.edu"]
     },
     "Drama Club": {
         "description": "Act, direct, and produce plays and performances",
         "schedule": "Mondays and Wednesdays, 4:00 PM - 5:30 PM",
+        "category": "arts",
+        "days": ["Monday", "Wednesday"],
         "max_participants": 20,
         "participants": ["ella@mergington.edu", "scarlett@mergington.edu"]
     },
     "Math Club": {
         "description": "Solve challenging problems and participate in math competitions",
         "schedule": "Tuesdays, 3:30 PM - 4:30 PM",
+        "category": "intellectual",
+        "days": ["Tuesday"],
         "max_participants": 10,
         "participants": ["james@mergington.edu", "benjamin@mergington.edu"]
     },
     "Debate Team": {
         "description": "Develop public speaking and argumentation skills",
         "schedule": "Fridays, 4:00 PM - 5:30 PM",
+        "category": "intellectual",
+        "days": ["Friday"],
         "max_participants": 12,
         "participants": ["charlotte@mergington.edu", "henry@mergington.edu"]
     }
+}
+
+VALID_CATEGORIES = {"sports", "arts", "intellectual"}
+VALID_DAYS = {
+    "monday", "tuesday", "wednesday", "thursday",
+    "friday", "saturday", "sunday"
 }
 
 
@@ -84,8 +108,21 @@ def root():
 
 
 @app.get("/activities")
-def get_activities():
-    return activities
+def get_activities(category: str | None = None, day: str | None = None):
+    normalized_category = category.casefold() if category else None
+    normalized_day = day.casefold() if day else None
+
+    if normalized_category and normalized_category not in VALID_CATEGORIES:
+        raise HTTPException(status_code=400, detail="Invalid activity category")
+    if normalized_day and normalized_day not in VALID_DAYS:
+        raise HTTPException(status_code=400, detail="Invalid meeting day")
+
+    return {
+        name: activity
+        for name, activity in activities.items()
+        if (not normalized_category or activity["category"] == normalized_category)
+        and (not normalized_day or normalized_day in {value.casefold() for value in activity["days"]})
+    }
 
 
 @app.post("/activities/{activity_name}/signup")
