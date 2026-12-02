@@ -1,17 +1,32 @@
 document.addEventListener("DOMContentLoaded", () => {
   const activitiesList = document.getElementById("activities-list");
   const activitySelect = document.getElementById("activity");
+  const categoryFilter = document.getElementById("category-filter");
+  const dayFilter = document.getElementById("day-filter");
   const signupForm = document.getElementById("signup-form");
   const messageDiv = document.getElementById("message");
 
   // Function to fetch activities from API
   async function fetchActivities() {
     try {
-      const response = await fetch("/activities");
+      const filters = new URLSearchParams();
+      if (categoryFilter.value) filters.set("category", categoryFilter.value);
+      if (dayFilter.value) filters.set("day", dayFilter.value);
+
+      const query = filters.toString();
+      const response = await fetch(`/activities${query ? `?${query}` : ""}`);
+      if (!response.ok) {
+        throw new Error("Failed to load activities");
+      }
       const activities = await response.json();
 
       // Clear loading message
       activitiesList.innerHTML = "";
+
+      if (Object.keys(activities).length === 0) {
+        activitiesList.innerHTML = "<p>No activities match these filters.</p>";
+        return;
+      }
 
       // Populate activities list
       Object.entries(activities).forEach(([name, details]) => {
@@ -40,6 +55,8 @@ document.addEventListener("DOMContentLoaded", () => {
         activityCard.innerHTML = `
           <h4>${name}</h4>
           <p>${details.description}</p>
+          <p><strong>Category:</strong> ${details.category}</p>
+          <p><strong>Meeting days:</strong> ${details.days.join(", ")}</p>
           <p><strong>Schedule:</strong> ${details.schedule}</p>
           <p><strong>Availability:</strong> ${spotsLeft} spots left</p>
           <div class="participants-container">
@@ -48,12 +65,6 @@ document.addEventListener("DOMContentLoaded", () => {
         `;
 
         activitiesList.appendChild(activityCard);
-
-        // Add option to select dropdown
-        const option = document.createElement("option");
-        option.value = name;
-        option.textContent = name;
-        activitySelect.appendChild(option);
       });
 
       // Add event listeners to delete buttons
@@ -64,6 +75,28 @@ document.addEventListener("DOMContentLoaded", () => {
       activitiesList.innerHTML =
         "<p>Failed to load activities. Please try again later.</p>";
       console.error("Error fetching activities:", error);
+    }
+  }
+
+  async function loadActivities() {
+    try {
+      const response = await fetch("/activities");
+      if (!response.ok) {
+        throw new Error("Failed to load activities");
+      }
+      const activities = await response.json();
+
+      Object.keys(activities).forEach((name) => {
+        const option = document.createElement("option");
+        option.value = name;
+        option.textContent = name;
+        activitySelect.appendChild(option);
+      });
+
+      await fetchActivities();
+    } catch (error) {
+      activitiesList.innerHTML = "<p>Failed to load activities. Please try again later.</p>";
+      console.error("Error initializing activities:", error);
     }
   }
 
@@ -155,6 +188,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  categoryFilter.addEventListener("change", fetchActivities);
+  dayFilter.addEventListener("change", fetchActivities);
+
   // Initialize app
-  fetchActivities();
+  loadActivities();
 });
